@@ -1,0 +1,89 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local hovering = false
+local stayingHome = false
+local homePosition
+
+local function getSpawn()
+    local spawn = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+    return spawn and spawn.Position + Vector3.new(0, 5, 0)
+end
+
+local function getRoot()
+    local character = player.Character
+    return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+local function hover()
+    local root = getRoot()
+    if not root then return end
+
+    hovering = not hovering
+
+    if hovering then
+        local attachment = Instance.new("Attachment")
+        attachment.Parent = root
+
+        local velocity = Instance.new("LinearVelocity")
+        velocity.Name = "ShezadHover"
+        velocity.Attachment0 = attachment
+        velocity.VectorVelocity = Vector3.zero
+        velocity.MaxForce = math.huge
+        velocity.Parent = root
+    else
+        local velocity = root:FindFirstChild("ShezadHover")
+        if velocity then
+            velocity:Destroy()
+        end
+    end
+end
+
+local function teleportHome()
+    local root = getRoot()
+    homePosition = getSpawn()
+
+    if root and homePosition then
+        root.CFrame = CFrame.new(homePosition)
+        root.AssemblyLinearVelocity = Vector3.zero
+    end
+end
+
+local function stayHome()
+    stayingHome = not stayingHome
+
+    if stayingHome then
+        homePosition = getSpawn()
+        teleportHome()
+    end
+end
+
+RunService.Heartbeat:Connect(function()
+    if stayingHome and homePosition then
+        local root = getRoot()
+        if root and (root.Position - homePosition).Magnitude > 2 then
+            root.CFrame = CFrame.new(homePosition)
+            root.AssemblyLinearVelocity = Vector3.zero
+        end
+    end
+end)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "ShezadPetTools"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function makeButton(name, position, callback)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(0, 170, 0, 45)
+    button.Position = position
+    button.Text = name
+    button.TextScaled = true
+    button.Parent = gui
+    button.MouseButton1Click:Connect(callback)
+end
+
+makeButton("Hover in Air", UDim2.new(0, 20, 0, 100), hover)
+makeButton("TP Back Home", UDim2.new(0, 20, 0, 155), teleportHome)
+makeButton("Stay at Home: ON/OFF", UDim2.new(0, 20, 0, 210), stayHome)
